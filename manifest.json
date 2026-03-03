@@ -1,0 +1,15 @@
+{
+  "name": "Reto Algebra CETAC 25",
+  "short_name": "Algebra25",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#004494",
+  "theme_color": "#004494",
+  "icons": [
+    {
+      "src": "LOGO CETAC.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

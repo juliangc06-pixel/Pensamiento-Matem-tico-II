@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CETAC 25 | Reto Matemático PM II</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+        :root { --cetac-navy: #004494; --cetac-cyan: #00CCFF; }
+        body { font-family: 'Outfit', sans-serif; background-color: #f8fafc; overflow-x: hidden; }
+        .bg-cetac-navy { background-color: var(--cetac-navy); }
+        .bg-cetac-cyan { background-color: var(--cetac-cyan); }
+        .text-cetac-navy { color: var(--cetac-navy); }
+        .border-cetac-cyan { border-color: var(--cetac-cyan); }
+        .glass-card { background: white; border: 2px solid #e2e8f0; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .level-card:hover { transform: translateY(-8px); border-color: var(--cetac-cyan); box-shadow: 0 20px 25px -5px rgba(0, 204, 255, 0.1); }
+        .btn-option { border: 2px solid #e2e8f0; transition: all 0.2s; cursor: pointer; }
+        .btn-option:hover { border-color: var(--cetac-cyan); background-color: #f0fdff; transform: scale(1.02); }
+        .locked { filter: grayscale(1); opacity: 0.5; cursor: not-allowed; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade { animation: fadeIn 0.5s ease-out forwards; }
+    </style>
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
+
+    <nav class="bg-cetac-navy text-white sticky top-0 z-50 shadow-2xl border-b-4 border-cetac-cyan">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-white p-1 rounded-xl shadow-lg">
+                    <img src="LOGO CETAC.png" alt="CETAC 25" class="h-10 md:h-14 w-auto object-contain">
+                </div>
+                <div>
+                    <h1 class="font-black text-lg md:text-xl tracking-tighter leading-none uppercase">Reto Álgebra</h1>
+                    <p class="text-[9px] md:text-[10px] text-cyan-300 font-bold tracking-widest uppercase">Plantel 25 Ocozocoautla</p>
+                </div>
+            </div>
+            <div class="bg-white/10 px-3 py-1 md:px-5 md:py-2 rounded-2xl backdrop-blur-md border border-white/20">
+                <p class="text-[8px] md:text-[9px] uppercase font-bold text-cyan-200">Puntaje</p>
+                <span id="totalScore" class="text-xl md:text-2xl font-black text-white">0</span>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto px-4 py-8">
+        <div id="mapScreen" class="animate-fade">
+            <div class="mb-8 text-center md:text-left">
+                <h2 class="text-3xl font-extrabold text-slate-800 italic">Misiones Matemáticas</h2>
+                <p class="text-slate-500 font-medium">Resuelve 20 retos aleatorios para desbloquear el siguiente nivel.</p>
+            </div>
+            <div id="levelGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+        </div>
+
+        <div id="gameScreen" class="hidden max-w-3xl mx-auto animate-fade">
+            <div class="bg-white rounded-[2rem] shadow-2xl overflow-hidden border-2 border-slate-100">
+                <div class="bg-cetac-navy p-6 md:p-8 text-white">
+                    <div class="flex justify-between items-start mb-6">
+                        <span id="levelInfo" class="bg-cetac-cyan text-cetac-navy px-4 py-1 rounded-full text-xs font-black uppercase tracking-widest"></span>
+                        <div class="text-right">
+                            <p class="text-[10px] font-bold opacity-60 uppercase">Progreso</p>
+                            <p id="progressNumber" class="text-xl font-black text-cetac-cyan leading-none">1/20</p>
+                        </div>
+                    </div>
+                    <h3 id="questionTitle" class="text-xl font-bold italic mb-4"></h3>
+                    <div class="w-full bg-white/20 h-2.5 rounded-full overflow-hidden">
+                        <div id="progressBar" class="bg-cetac-cyan h-full transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div class="p-6 md:p-10">
+                    <div id="challengeArea">
+                        <p id="questionText" class="text-2xl md:text-3xl font-bold text-slate-700 mb-8 leading-tight"></p>
+                        <div id="optionsGrid" class="grid grid-cols-1 gap-4"></div>
+                    </div>
+
+                    <div id="feedbackBox" class="hidden mt-6 p-6 rounded-[1.5rem] border-4">
+                        <div class="flex items-center gap-4 mb-3">
+                            <div id="feedbackIconCircle" class="w-10 h-10 rounded-full flex items-center justify-center text-white"></div>
+                            <h4 id="feedbackStatus" class="font-black text-lg uppercase italic"></h4>
+                        </div>
+                        <p id="feedbackText" class="text-slate-700 font-medium mb-6"></p>
+                        <button onclick="nextQuestion()" class="w-full bg-cetac-navy text-white font-black py-4 rounded-xl hover:bg-black transition-all shadow-lg text-lg uppercase">Continuar <i class="fas fa-chevron-right ml-2"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const db = [
+            { id: 1, name: "Lenguaje Algebraico", questions: [
+                { q: "El triple de un número", options: ["3x", "x+3", "x³", "3+x"], a: "3x", exp: "Triple indica multiplicación por 3." },
+                { q: "Un número aumentado en 10", options: ["x+10", "10x", "x-10", "x/10"], a: "x+10", exp: "Aumentar es una operación de suma." },
+                { q: "La diferencia de dos números", options: ["x+y", "xy", "x-y", "x/y"], a: "x-y", exp: "Diferencia es el resultado de una resta." },
+                { q: "El cociente de dos números", options: ["x-y", "x/y", "x+y", "xy"], a: "x/y", exp: "Cociente es el resultado de una división." },
+                { q: "El cuadrado de un número", options: ["2x", "x/2", "x²", "x+2"], a: "x²", exp: "Cuadrado es elevar a la potencia 2." },
+                { q: "El doble de la suma de dos números", options: ["2x+y", "2(x+y)", "x+y²", "2x+2"], a: "2(x+y)", exp: "El doble afecta a todo el conjunto de la suma." },
+                { q: "Un número disminuido en 5", options: ["5-x", "x-5", "x/5", "x+5"], a: "x-5", exp: "Disminuir es restar al número original." },
+                { q: "La tercera parte de un número", options: ["3x", "x-3", "x/3", "x³"], a: "x/3", exp: "La tercera parte es dividir entre 3." },
+                { q: "El producto de dos números", options: ["x+y", "x-y", "xy", "x/y"], a: "xy", exp: "Producto es el resultado de multiplicar." },
+                { q: "Un número par cualquiera", options: ["x+2", "2x", "x²", "2+x"], a: "2x", exp: "Cualquier número multiplicado por 2 es par." },
+                { q: "Un número impar cualquiera", options: ["2x+1", "2x", "x+1", "3x"], a: "2x+1", exp: "Un número par más uno siempre es impar." },
+                { q: "El cuadrado de la diferencia de dos números", options: ["(x-y)²", "x²-y²", "2(x-y)", "x-y²"], a: "(x-y)²", exp: "Primero se restan y luego se eleva el conjunto." },
+                { q: "La suma de tres números consecutivos", options: ["3x", "x+x+x", "x+(x+1)+(x+2)", "x+1+2"], a: "x+(x+1)+(x+2)", exp: "Representa un número y sus sucesores inmediatos." },
+                { q: "El quíntuplo de un número", options: ["x+5", "5x", "x/5", "5+x"], a: "5x", exp: "Quíntuplo es multiplicar por 5." },
+                { q: "La raíz cuadrada de un número", options: ["x²", "2x", "√x", "x/2"], a: "√x", exp: "Es la operación inversa de la potencia cuadrada." },
+                { q: "El doble de un número más su mitad", options: ["2x + x/2", "2x + 2/x", "2(x+x/2)", "x²/2"], a: "2x + x/2", exp: "Suma de multiplicación por 2 y división entre 2." },
+                { q: "Tres veces un número menos ocho", options: ["x³-8", "3(x-8)", "3x-8", "8-3x"], a: "3x-8", exp: "Multiplicación por 3 seguida de una resta." },
+                { q: "La cuarta parte de la suma de dos números", options: ["(x+y)/4", "4(x+y)", "x/4+y", "x+y/4"], a: "(x+y)/4", exp: "La suma completa se divide entre 4." },
+                { q: "Un número excedido en 12", options: ["12x", "x-12", "x+12", "12-x"], a: "x+12", exp: "Exceder significa sumar esa cantidad." },
+                { q: "El cubo de un número", options: ["3x", "x/3", "x³", "x+3"], a: "x³", exp: "Cubo es elevar a la potencia 3." },
+                { q: "La suma de dos números al cuadrado", options: ["(x+y)²", "x²+y²", "2(x+y)", "x+y+2"], a: "(x+y)²", exp: "Indica que la suma se eleva como un todo." },
+                { q: "El antecesor de un número", options: ["x+1", "x-1", "1-x", "x/1"], a: "x-1", exp: "Es el número que está una unidad antes." },
+                { q: "El sucesor de un número", options: ["x-1", "x+1", "1+x", "x/1"], a: "x+1", exp: "Es el número que está una unidad después." },
+                { q: "El triple del cuadrado de un número", options: ["(3x)²", "3x²", "3x³", "9x²"], a: "3x²", exp: "Solo el número se eleva, luego se multiplica por 3." },
+                { q: "El doble de un número disminuido en su triple", options: ["2x-3x", "3x-2x", "2(x-3x)", "x/2-3x"], a: "2x-3x", exp: "Resta de dos múltiplos del mismo número." },
+                { q: "La suma de los cuadrados de dos números", options: ["(x+y)²", "x²+y²", "2x+2y", "√x+√y"], a: "x²+y²", exp: "Cada número se eleva por separado y luego se suman." },
+                { q: "El producto de un número y su sucesor", options: ["x(x+1)", "x+x+1", "x²", "2x+1"], a: "x(x+1)", exp: "Multiplicación del número por el que le sigue." },
+                { q: "Cinco veces un número", options: ["x+5", "5+x", "5x", "x/5"], a: "5x", exp: "Multiplicación por 5." },
+                { q: "La mitad del cuadrado de un número", options: ["(x/2)²", "x²/2", "2x²", "√(x/2)"], a: "x²/2", exp: "Primero potencia, luego división entre 2." },
+                { q: "Un número más su cuarta parte", options: ["x + 4x", "x + x/4", "4(x+x)", "x/4"], a: "x + x/4", exp: "Suma de la unidad más su fracción cuarta." }
+            ]},
+            { id: 2, name: "Clasificación", questions: [
+                { q: "¿Cómo se llama la expresión '5x'?", options: ["Monomio", "Binomio", "Trinomio", "Polinomio"], a: "Monomio", exp: "Tiene un solo término." },
+                { q: "¿Qué es 'x + y'?", options: ["Monomio", "Binomio", "Trinomio", "Polinomio"], a: "Binomio", exp: "Tiene dos términos separados por un signo." },
+                { q: "¿Qué es 'a + b + c'?", options: ["Monomio", "Binomio", "Trinomio", "Polinomio"], a: "Trinomio", exp: "Tiene tres términos." },
+                { q: "¿Grado del monomio 4x²?", options: ["1", "2", "4", "0"], a: "2", exp: "El grado es el exponente de la variable." },
+                { q: "¿Grado de 7x³y²?", options: ["3", "2", "5", "7"], a: "5", exp: "Se suman los exponentes: 3 + 2 = 5." },
+                { q: "¿Cuál es el coeficiente de -8x?", options: ["8", "-8", "x", "1"], a: "-8", exp: "El coeficiente incluye el signo numérico." },
+                { q: "¿Cuál es la parte literal de 12ab²?", options: ["12", "a", "ab²", "b²"], a: "ab²", exp: "Son todas las letras con sus exponentes." },
+                { q: "¿Cómo se clasifica 3x² - 5x + 2?", options: ["Monomio", "Binomio", "Trinomio", "Polinomio"], a: "Trinomio", exp: "Tres términos independientes." },
+                { q: "¿Cuál es el grado de una constante como '9'?", options: ["1", "0", "9", "No tiene"], a: "0", exp: "Las constantes no tienen letras." },
+                { q: "¿Cuál es el grado de 4x?", options: ["0", "1", "4", "x"], a: "1", exp: "Si no hay exponente escrito, se entiende que es 1." },
+                { q: "¿Cuántos términos tiene un polinomio de grado 0?", options: ["0", "1", "2", "Infinitos"], a: "1", exp: "Es simplemente un número constante." },
+                { q: "¿Qué nombre recibe x + y + z + w?", options: ["Trinomio", "Monomio", "Binomio", "Polinomio"], a: "Polinomio", exp: "Más de tres términos se llaman polinomios." },
+                { q: "En -x, ¿cuál es el coeficiente?", options: ["x", "0", "-1", "1"], a: "-1", exp: "El signo menos delante de una letra indica -1." },
+                { q: "¿Cuál es el término independiente en x² + 2x - 7?", options: ["x²", "2x", "-7", "1"], a: "-7", exp: "Es el término que no tiene letras." },
+                { q: "¿Grado de la expresión 5x²y?", options: ["2", "1", "3", "5"], a: "3", exp: "Suma de exponentes: 2 + 1 = 3." },
+                { q: "Son términos semejantes 3x y 3y:", options: ["Verdadero", "Falso"], a: "Falso", exp: "Deben tener la misma letra." },
+                { q: "Son términos semejantes 5x² y 8x²:", options: ["Verdadero", "Falso"], a: "Verdadero", exp: "Misma letra y mismo exponente." },
+                { q: "¿Cuál es el coeficiente de (2/3)x²?", options: ["2", "3", "2/3", "x"], a: "2/3", exp: "El coeficiente es el número que acompaña a la letra." },
+                { q: "¿Cómo se llama un polinomio de dos términos?", options: ["Dinomio", "Binomio", "Trinomio", "Monomio"], a: "Binomio", exp: "Bi significa dos." },
+                { q: "Grado de x⁵ - x³ + 2", options: ["5", "3", "2", "0"], a: "5", exp: "Es el exponente más alto." },
+                { q: "¿Cuál es el exponente de 'y' en 4x²y?", options: ["4", "2", "1", "0"], a: "1", exp: "Sin exponente visible tiene potencia 1." },
+                { q: "Un trinomio puede tener grado 1:", options: ["Sí (x+y+z)", "No", "Solo si es x³", "Solo monomios"], a: "Sí (x+y+z)", exp: "Si todos sus términos son de grado 1." },
+                { q: "¿Cuál es la base de 4x³?", options: ["4", "x", "3", "4x"], a: "x", exp: "La base es la letra elevada." },
+                { q: "Clasifica: 1/x", options: ["Monomio", "Binomio", "No es polinomio", "Trinomio"], a: "No es polinomio", exp: "Variables en el denominador no son polinomios." },
+                { q: "¿Cuál es el signo del término -5x²?", options: ["Positivo", "Negativo", "Neutro", "X"], a: "Negativo", exp: "Indicado por el símbolo '-'." },
+                { q: "Términos semejantes: 4ab y -7ba", options: ["Verdadero", "Falso"], a: "Verdadero", exp: "El orden de las letras no importa (ab = ba)." },
+                { q: "¿Cuántas variables tiene 3x + 2y?", options: ["1", "2", "3", "5"], a: "2", exp: "Tiene x y y." },
+                { q: "¿Qué grado tiene un número decimal como 0.5?", options: ["0", "1", "0.5", "No tiene"], a: "0", exp: "Toda constante tiene grado 0." },
+                { q: "Clasifica: 4x³ + 2x² - x + 1", options: ["Monomio", "Binomio", "Trinomio", "Polinomio"], a: "Polinomio", exp: "Cuatro términos." },
+                { q: "Grado de 10x²y³z", options: ["2", "3", "1", "6"], a: "6", exp: "Suma: 2+3+1 = 6." }
+            ]},
+            { id: 3, name: "Operaciones con Monomios", questions: [
+                { q: "Suma: 3x + 5x", options: ["8x²", "8x", "15x", "15x²"], a: "8x", exp: "Se suman coeficientes, la letra queda igual." },
+                { q: "Resta: 10a - 4a", options: ["6", "6a²", "6a", "14a"], a: "6a", exp: "Términos semejantes se restan." },
+                { q: "Multiplica: (2x)(3x)", options: ["5x", "6x", "6x²", "5x²"], a: "6x²", exp: "Números se multiplican, exponentes se suman." },
+                { q: "Suma: 4x + 2y", options: ["6xy", "4x+2y", "8xy", "6x"], a: "4x+2y", exp: "No son semejantes, no se pueden reducir." },
+                { q: "Multiplica: (5a²)(2a)", options: ["10a²", "7a³", "10a³", "10a"], a: "10a³", exp: "5*2=10 y a²+¹=a³." },
+                { q: "Simplifica: 7x - x", options: ["7", "6", "6x", "7x"], a: "6x", exp: "x tiene coeficiente imaginario de 1." },
+                { q: "Divide: 10x² / 2x", options: ["5x", "5x²", "8x", "5"], a: "5x", exp: "10/2=5 y x²⁻¹=x." },
+                { q: "Suma: -3b + 8b", options: ["-11b", "5b", "11b", "-5b"], a: "5b", exp: "Signos distintos se restan." },
+                { q: "Multiplica: (-2x)(4x)", options: ["-8x", "8x²", "-8x²", "6x"], a: "-8x²", exp: "Menos por más es menos." },
+                { q: "Simplifica: 2x + 3x + 5", options: ["10x", "5x + 5", "5x² + 5", "25x"], a: "5x + 5", exp: "Solo sumas términos semejantes." },
+                { q: "Multiplica: x(x + 2)", options: ["x² + 2", "x² + 2x", "2x + 2", "x + 2x"], a: "x² + 2x", exp: "Propiedad distributiva aplicada." },
+                { q: "Resta: 5x - (-2x)", options: ["3x", "7x", "-7x", "7x²"], a: "7x", exp: "Doble negativo se vuelve suma." },
+                { q: "Divide: 8x³ / 4x³", options: ["2x", "2", "4", "2x⁰"], a: "2", exp: "8/4 = 2, las x se eliminan." },
+                { q: "Multiplica: (3ab)(2a)", options: ["6a²b", "5a²b", "6ab²", "6ab"], a: "6a²b", exp: "3*2=6 y a*a=a²." },
+                { q: "Suma: x² + x²", options: ["x⁴", "2x⁴", "2x²", "x²"], a: "2x²", exp: "1+1 = 2." },
+                { q: "Multiplica: (x²)(x³)", options: ["x⁶", "2x⁵", "x⁵", "x²³"], a: "x⁵", exp: "Exponentes se suman: 2+3=5." },
+                { q: "Simplifica: 4m - 9m", options: ["5m", "-5m", "13m", "-13m"], a: "-5m", exp: "Resultado negativo por el mayor." },
+                { q: "Multiplica: 0.5x * 2x", options: ["1x", "x²", "x", "2x²"], a: "x²", exp: "0.5 * 2 = 1." },
+                { q: "Suma: (x+1) + (x+2)", options: ["2x+3", "x²+3", "2x+2", "3x"], a: "2x+3", exp: "Agrupación de semejantes." },
+                { q: "Resta: (5x+10) - (2x+3)", options: ["3x+13", "3x+7", "7x+7", "3x-7"], a: "3x+7", exp: "5-2=3 y 10-3=7." },
+                { q: "Multiplica: -x * -x", options: ["x²", "-x²", "-2x", "2x"], a: "x²", exp: "Negativo por negativo es positivo." },
+                { q: "Simplifica: 3x² + 2x² - 5x²", options: ["1x²", "0", "x", "5x²"], a: "0", exp: "Resulta en cero absoluto." },
+                { q: "Multiplica: 3(x - 4)", options: ["3x - 4", "3x - 12", "x - 12", "3x + 12"], a: "3x - 12", exp: "Distribuyes el 3." },
+                { q: "Divide: 12x⁴ / 3x²", options: ["4x⁶", "4x²", "9x²", "4x"], a: "4x²", exp: "12/3=4 y 4-2=2." },
+                { q: "Suma: 0.2a + 0.8a", options: ["1a", "a", "1.0a²", "0.10a"], a: "a", exp: "Suma da la unidad entera." },
+                { q: "Multiplica: (4xy)(x)", options: ["4xy²", "4x²y", "4x²y²", "5xy"], a: "4x²y", exp: "x por x es x²." },
+                { q: "Resta: 0 - 5x", options: ["5x", "0", "-5x", "x-5"], a: "-5x", exp: "Resta desde cero." },
+                { q: "Multiplica: (x/2) * 2", options: ["x", "x/4", "2x", "x²"], a: "x", exp: "Multiplicar y dividir se anulan." },
+                { q: "Suma: x + x + x", options: ["x³", "3x", "3x³", "x+3"], a: "3x", exp: "Tres veces la misma letra." },
+                { q: "Simplifica: 10x - 10x", options: ["0", "x", "1", "10"], a: "0", exp: "Eliminación total." }
+            ]},
+            { id: 4, name: "Polinomios Avanzados", questions: [
+                { q: "Suma: (x²+x+1) + (x²+x+1)", options: ["2x²+2x+2", "x⁴+x²+2", "2x⁴+2x²+2", "x²+x+1"], a: "2x²+2x+2", exp: "Se duplica cada término." },
+                { q: "Multiplica: (x+1)(x+1)", options: ["x²+1", "x²+2x+1", "x²+2", "2x+2"], a: "x²+2x+1", exp: "Trinomio cuadrado perfecto." },
+                { q: "Resta: (3x²+5) - (x²+2)", options: ["2x²+3", "2x²+7", "4x²+3", "2x²-3"], a: "2x²+3", exp: "3-1=2 y 5-2=3." },
+                { q: "Multiplica: (x+2)(x-2)", options: ["x²+4", "x²-4", "x²-4x+4", "x²-2"], a: "x²-4", exp: "Binomios conjugados." },
+                { q: "Suma: (2x²-x) + (x²+x)", options: ["3x²", "3x²-2x", "3x²+x", "x²"], a: "3x²", exp: "Las x se eliminan." },
+                { q: "Desarrolla: (x+3)²", options: ["x²+9", "x²+6x+9", "x²+3x+9", "2x+6"], a: "x²+6x+9", exp: "Regla del binomio al cuadrado." },
+                { q: "Multiplica: x(x² + x + 1)", options: ["x² + x + 1", "x³ + x² + x", "x³ + 1", "3x³"], a: "x³ + x² + x", exp: "Multiplica cada término." },
+                { q: "Resta: (x²+4x+4) - (x²+4x+4)", options: ["1", "0", "2x²+8x+8", "x"], a: "0", exp: "Restar lo mismo da cero." },
+                { q: "Multiplica: (x+5)(x+1)", options: ["x²+6x+5", "x²+5x+6", "x²+5", "x²+6"], a: "x²+6x+5", exp: "PIES: x*x, x*1, 5*x, 5*1." },
+                { q: "Simplifica: (2x²-3x+5) + (x²-x-2)", options: ["3x²-4x+3", "3x²-2x+7", "x²-4x+3", "3x²-4x+7"], a: "3x²-4x+3", exp: "Agrupación correcta." },
+                { q: "Multiplica: (2x)(x²+1)", options: ["2x²+2x", "2x³+2x", "2x³+1", "2x²+1"], a: "2x³+2x", exp: "2x por cada término." },
+                { q: "Resta: (x²-x) - (x²+x)", options: ["0", "-2x", "2x", "x²"], a: "-2x", exp: "Cuidado con los signos." },
+                { q: "Desarrolla: (x-1)²", options: ["x²-1", "x²-2x+1", "x²-2x-1", "x²+1"], a: "x²-2x+1", exp: "Menos por el término medio." },
+                { q: "Suma: (x³+x) + (x²+1)", options: ["x⁵+1", "x³+x²+x+1", "2x³+2", "x³+x²+x"], a: "x³+x²+x+1", exp: "Solo se ordenan por grado." },
+                { q: "Multiplica: (x-3)(x-3)", options: ["x²-9", "x²+9", "x²-6x+9", "x²-6x-9"], a: "x²-6x+9", exp: "Cuadrado del binomio." },
+                { q: "Simplifica: 5x² - 2(x²-x)", options: ["3x²-x", "3x²+2x", "3x²-2x", "5x²-2x²+x"], a: "3x²+2x", exp: "Distribuye el -2." },
+                { q: "Multiplica: (x+4)(x-4)", options: ["x²-16", "x²+16", "x²-8x+16", "x²-8"], a: "x²-16", exp: "Diferencia de cuadrados." },
+                { q: "Suma: (x²+2x) + (3x-5)", options: ["x²+5x-5", "4x²+5x-5", "x²+6x-5", "x²-x-5"], a: "x²+5x-5", exp: "2+3 = 5x." },
+                { q: "Multiplica: (2x+1)(x+2)", options: ["2x²+5x+2", "2x²+4x+2", "2x²+2", "3x+3"], a: "2x²+5x+2", exp: "Desarrollo completo." },
+                { q: "Resta: x² - (x²-5)", options: ["-5", "5", "2x²-5", "0"], a: "5", exp: "El signo menos afecta al -5." },
+                { q: "Factoriza x²+x: ", options: ["x(x+1)", "x(x+0)", "2x", "x²(1+1)"], a: "x(x+1)", exp: "Factor común x." },
+                { q: "Simplifica: 3x - (2x - (x+1))", options: ["2x+1", "x-1", "2x-1", "0"], a: "2x+1", exp: "Resuelve paréntesis internos." },
+                { q: "Multiplica: (3x²)(x+1)", options: ["3x³+1", "3x³+3x²", "3x²+3x", "4x³"], a: "3x³+3x²", exp: "Distribución de monomio." },
+                { q: "Desarrolla: (2x+3)²", options: ["4x²+9", "4x²+12x+9", "2x²+12x+9", "4x²+6x+9"], a: "4x²+12x+9", exp: "(2x)² + 2(2x)(3) + 3²." },
+                { q: "Suma: (x²+x+1) + (-x²-x-1)", options: ["0", "2x²+2x+2", "1", "x"], a: "0", exp: "Todo se anula." },
+                { q: "Multiplica: (x-5)(x+2)", options: ["x²-3x-10", "x²+3x-10", "x²-7x-10", "x²-10"], a: "x²-3x-10", exp: "Suma de términos medios." },
+                { q: "Resta: (10x²+5x) - (10x²-5x)", options: ["0", "10x", "20x²", "20x"], a: "10x", exp: "5 - (-5) = 10." },
+                { q: "Multiplica: (x²+1)(x²-1)", options: ["x²-1", "x⁴-1", "x⁴+1", "x²"], a: "x⁴-1", exp: "Conjugados con potencias." },
+                { q: "Factor común de 4x² + 8x", options: ["x", "4", "4x", "8x"], a: "4x", exp: "Máximo común divisor." },
+                { q: "Simplifica: (x+y+z) - (x-y-z)", options: ["0", "2y+2z", "2x", "2x+2y+2z"], a: "2y+2z", exp: "Eliminación de x." }
+            ]},
+            { id: 5, name: "Situaciones Reales", questions: [
+                { q: "Costo de x cuadernos de $20 y una mochila de $300:", options: ["20x + 300", "320x", "300x + 20", "20 + 300x"], a: "20x + 300", exp: "Pago por cantidad más costo fijo." },
+                { q: "Área de un rectángulo de base x+2 y altura 5:", options: ["5x+2", "5x+10", "x+7", "5x"], a: "5x+10", exp: "Base por altura: 5(x+2)." },
+                { q: "Perímetro de un cuadrado de lado 3x:", options: ["9x²", "12x", "6x", "3x⁴"], a: "12x", exp: "Suma de los 4 lados." },
+                { q: "Edad de Luis (x) hace 5 años:", options: ["5x", "x+5", "x-5", "5-x"], a: "x-5", exp: "Resta de tiempo pasado." },
+                { q: "Precio de x manzanas si 3 cuestan $15:", options: ["15x", "5x", "3x", "45x"], a: "5x", exp: "15/3 = $5 cada una." },
+                { q: "Distancia d = v*t. Si v=60 y t=x+1:", options: ["60x", "60x+1", "60x+60", "61x"], a: "60x+60", exp: "60 multiplicado por el tiempo." },
+                { q: "Ahorro total: Empiezas con $100 y guardas $20 cada semana (w):", options: ["100 + 20w", "120w", "20 + 100w", "100w - 20"], a: "100 + 20w", exp: "Cifra inicial más ahorro acumulado." },
+                { q: "Perímetro de un triángulo equilátero de lado x+4:", options: ["3x+4", "3x+12", "x+12", "x³+64"], a: "3x+12", exp: "3 veces el lado." },
+                { q: "Área de un cuadrado de lado x+1:", options: ["x²+1", "x²+2x+1", "4x+4", "2x+2"], a: "x²+2x+1", exp: "Lado al cuadrado." },
+                { q: "Triple de un número más 2 es 20:", options: ["x³+2=20", "3x+2=20", "3(x+2)=20", "x/3+2=20"], a: "3x+2=20", exp: "Traducción lineal." },
+                { q: "Boletos de $50 con descuento de $10 total:", options: ["50x - 10", "40x", "50(x-10)", "10x - 50"], a: "50x - 10", exp: "Venta total menos rebaja única." },
+                { q: "5 puntos por acierto (a) y -2 por error (e):", options: ["5a + 2e", "3ae", "5a - 2e", "7(a-e)"], a: "5a - 2e", exp: "Penalización por errores." },
+                { q: "Suma de edad x y el doble de esta:", options: ["x + 2", "2x", "3x", "x²"], a: "3x", exp: "x + 2x = 3x." },
+                { q: "Tanque de 1000L pierde 5L por hora (h):", options: ["1000 + 5h", "1000 - 5h", "995h", "5h - 1000"], a: "1000 - 5h", exp: "Drenado progresivo." },
+                { q: "Sueldo: $200 más 10% de comisión sobre ventas (v):", options: ["200 + 10v", "200 + 0.1v", "210v", "0.1(200+v)"], a: "200 + 0.1v", exp: "10% es 0.1." },
+                { q: "Doble de estatura (h) disminuida en 10cm:", options: ["2h - 10", "h/2 - 10", "2(h-10)", "10 - 2h"], a: "2h - 10", exp: "Orden de operaciones." },
+                { q: "Área de un rectángulo base 2x y altura x:", options: ["3x", "2x²", "2x", "x²"], a: "2x²", exp: "2x * x = 2x²." },
+                { q: "Precio de n artículos a $x cada uno:", options: ["n+x", "nx", "n/x", "n²"], a: "nx", exp: "Multiplicación simple." },
+                { q: "Repartir x dulces entre 4 niños:", options: ["x-4", "4x", "x/4", "x+4"], a: "x/4", exp: "División de recursos." },
+                { q: "Perímetro de rectángulo base 10 y altura x:", options: ["10x", "20 + 2x", "10 + x", "20x"], a: "20 + 2x", exp: "Dos bases y dos alturas." },
+                { q: "Producción: $5 por unidad más $500 fijos:", options: ["505x", "5x + 500", "500x + 5", "5(x+500)"], a: "5x + 500", exp: "Fórmula de costo total." },
+                { q: "Costo p con 20% de descuento:", options: ["p - 0.2p", "0.8p", "Ambas son correctas", "p - 20"], a: "Ambas son correctas", exp: "Concepto de porcentaje." },
+                { q: "Cuerda x menos 3 pedazos de 2 metros:", options: ["x - 3", "x - 2", "x - 6", "6 - x"], a: "x - 6", exp: "3 * 2 = 6." },
+                { q: "3 cajas de x manzanas y sobran 2:", options: ["3x + 2", "x/3 + 2", "3(x+2)", "5x"], a: "3x + 2", exp: "Contenido más excedente." },
+                { q: "Peso: Canasta 1kg y x naranjas de 0.2kg:", options: ["1 + 0.2x", "1.2x", "x + 0.2", "0.2(1+x)"], a: "1 + 0.2x", exp: "Peso fijo más variable." },
+                { q: "Minutos en h horas y m minutos:", options: ["h + m", "60h + m", "h + 60m", "60(h+m)"], a: "60h + m", exp: "Conversión de tiempo." },
+                { q: "Padre triplica edad de hijo (x) más 5 años:", options: ["x³+5", "3x+5", "3(x+5)", "x/3+5"], a: "3x+5", exp: "Multiplicación y suma." },
+                { q: "Área de triángulo base x y altura 4:", options: ["4x", "2x", "x+4", "x²"], a: "2x", exp: "(x*4)/2 = 2x." },
+                { q: "Cambio de $100 al comprar x kg de $15:", options: ["100 - 15x", "15x - 100", "85x", "100 / 15x"], a: "100 - 15x", exp: "Sustracción del costo." },
+                { q: "Suma de número (x) y su inverso multiplicativo:", options: ["x + 1/x", "x - 1/x", "x + (-x)", "x * 1/x"], a: "x + 1/x", exp: "Inverso es 1/x." }
+            ]},
+            { id: 6, name: "Ecuaciones Final", questions: [
+                { q: "x + 5 = 15. x = ?", options: ["5", "10", "20", "15"], a: "10", exp: "15 - 5 = 10." },
+                { q: "2x = 20. x = ?", options: ["2", "10", "20", "40"], a: "10", exp: "20 / 2 = 10." },
+                { q: "x - 8 = 2. x = ?", options: ["6", "10", "-6", "16"], a: "10", exp: "2 + 8 = 10." },
+                { q: "x/3 = 5. x = ?", options: ["15", "8", "2", "5/3"], a: "15", exp: "5 * 3 = 15." },
+                { q: "3x + 1 = 10. x = ?", options: ["3", "9", "4", "2"], a: "3", exp: "3x = 9 -> x = 3." },
+                { q: "2x - 4 = 6. x = ?", options: ["1", "5", "10", "2"], a: "5", exp: "2x = 10 -> x = 5." },
+                { q: "x + x = 12. x = ?", options: ["12", "24", "6", "2"], a: "6", exp: "2x = 12 -> x = 6." },
+                { q: "5x = 0. x = ?", options: ["0", "5", "-5", "No existe"], a: "0", exp: "Cualquier número por 0 es 0." },
+                { q: "x + 10 = 0. x = ?", options: ["10", "0", "-10", "1"], a: "-10", exp: "Pasa restando." },
+                { q: "2(x + 1) = 8. x = ?", options: ["3", "4", "2", "7"], a: "3", exp: "x+1 = 4 -> x = 3." },
+                { q: "3x = x + 10. x = ?", options: ["5", "2", "10", "2.5"], a: "5", exp: "2x = 10 -> x = 5." },
+                { q: "x/2 + 1 = 6. x = ?", options: ["10", "14", "12", "5"], a: "10", exp: "x/2 = 5 -> x = 10." },
+                { q: "10 - x = 7. x = ?", options: ["3", "17", "-3", "10"], a: "3", exp: "10 - 3 = 7." },
+                { q: "4x + 4 = 20. x = ?", options: ["4", "5", "6", "16"], a: "4", exp: "4x = 16 -> x = 4." },
+                { q: "x/5 = -2. x = ?", options: ["10", "-10", "-7", "3"], a: "-10", exp: "-2 * 5 = -10." },
+                { q: "2x + 3 = x + 7. x = ?", options: ["4", "10", "2", "5"], a: "4", exp: "2x-x = 7-3." },
+                { q: "5x - 10 = 40. x = ?", options: ["10", "6", "50", "30"], a: "10", exp: "5x = 50." },
+                { q: "3(x - 2) = 12. x = ?", options: ["6", "4", "8", "10"], a: "6", exp: "x-2 = 4." },
+                { q: "x + 2x + 3x = 60. x = ?", options: ["10", "6", "20", "30"], a: "10", exp: "6x = 60." },
+                { q: "x/4 = 0.25. x = ?", options: ["1", "0.5", "4", "0.1"], a: "1", exp: "0.25 * 4 = 1." },
+                { q: "20 - 2x = 10. x = ?", options: ["5", "10", "15", "-5"], a: "5", exp: "2x = 10." },
+                { q: "x + 0.5 = 1.5. x = ?", options: ["1", "2", "0.5", "1.5"], a: "1", exp: "1.5 - 0.5 = 1." },
+                { q: "7x = 49. x = ?", options: ["6", "7", "8", "42"], a: "7", exp: "49 / 7 = 7." },
+                { q: "x - 100 = 50. x = ?", options: ["150", "50", "-50", "100"], a: "150", exp: "50 + 100." },
+                { q: "2x + 2 = 2. x = ?", options: ["0", "1", "2", "-1"], a: "0", exp: "2x = 0." },
+                { q: "x/10 = 10. x = ?", options: ["1", "100", "20", "0"], a: "100", exp: "10 * 10." },
+                { q: "3x - 1 = 11. x = ?", options: ["4", "3", "5", "12"], a: "4", exp: "3x = 12." },
+                { q: "x + 2 = -5. x = ?", options: ["-7", "-3", "7", "3"], a: "-7", exp: "-5-2." },
+                { q: "4x = x. x = ?", options: ["0", "1", "No tiene", "4"], a: "0", exp: "Solo x=0 cumple." },
+                { q: "2x + 5 = 15. x = ?", options: ["5", "10", "2.5", "20"], a: "5", exp: "2x = 10." }
+            ]}
+        ];
+
+        let currentQuestions = [];
+        let score = 0;
+        let qIndex = 0;
+        let unlockedLevels = 1;
+        let currentLevelObj = null;
+
+        function initMap() {
+            const grid = document.getElementById('levelGrid');
+            grid.innerHTML = '';
+            db.forEach(lvl => {
+                const isLocked = lvl.id > unlockedLevels;
+                grid.innerHTML += `
+                    <div onclick="${isLocked ? '' : `startLevel(${lvl.id})`}" class="glass-card p-8 rounded-[2rem] ${isLocked ? 'locked' : 'cursor-pointer level-card'} flex flex-col items-center text-center animate-fade">
+                        <div class="w-16 h-16 rounded-2xl ${isLocked ? 'bg-slate-200' : 'bg-cetac-cyan'} flex items-center justify-center text-white mb-4 shadow-lg">
+                            <i class="fas ${isLocked ? 'fa-lock' : 'fa-brain'} text-2xl"></i>
+                        </div>
+                        <p class="text-[10px] font-black text-cetac-navy/40 uppercase tracking-widest">Misión 0${lvl.id}</p>
+                        <h3 class="text-xl font-black text-cetac-navy uppercase leading-tight">${lvl.name}</h3>
+                    </div>
+                `;
+            });
+        }
+
+        function startLevel(id) {
+            currentLevelObj = db.find(l => l.id === id);
+            currentQuestions = [...currentLevelObj.questions].sort(() => Math.random() - 0.5).slice(0, 20); 
+            qIndex = 0;
+            document.getElementById('mapScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            document.getElementById('levelInfo').innerText = `Misión ${id}`;
+            document.getElementById('questionTitle').innerText = currentLevelObj.name;
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = currentQuestions[qIndex];
+            document.getElementById('feedbackBox').classList.add('hidden');
+            document.getElementById('challengeArea').classList.remove('hidden');
+            document.getElementById('questionText').innerText = q.q;
+            document.getElementById('progressNumber').innerText = `${qIndex + 1}/20`;
+            document.getElementById('progressBar').style.width = `${((qIndex + 1) / 20) * 100}%`;
+
+            const grid = document.getElementById('optionsGrid');
+            grid.innerHTML = '';
+            const shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+
+            shuffledOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option bg-white p-5 rounded-2xl text-left font-bold text-lg text-slate-600 shadow-sm";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt);
+                grid.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(choice) {
+            const q = currentQuestions[qIndex];
+            const isCorrect = choice === q.a;
+            document.getElementById('challengeArea').classList.add('hidden');
+            const box = document.getElementById('feedbackBox');
+            const status = document.getElementById('feedbackStatus');
+            const iconCircle = document.getElementById('feedbackIconCircle');
+            const txt = document.getElementById('feedbackText');
+
+            box.classList.remove('hidden');
+            if(isCorrect) {
+                score += 10;
+                box.className = "mt-6 p-6 rounded-[1.5rem] border-4 bg-green-50 border-green-200 text-green-800";
+                status.innerText = "¡Correcto!";
+                iconCircle.className = "w-10 h-10 rounded-full bg-green-500 flex items-center justify-center text-white";
+                iconCircle.innerHTML = '<i class="fas fa-check"></i>';
+                txt.innerText = q.exp;
+            } else {
+                score = Math.max(0, score - 2);
+                box.className = "mt-6 p-6 rounded-[1.5rem] border-4 bg-red-50 border-red-200 text-red-800";
+                status.innerText = "Incorrecto";
+                iconCircle.className = "w-10 h-10 rounded-full bg-red-500 flex items-center justify-center text-white";
+                iconCircle.innerHTML = '<i class="fas fa-times"></i>';
+                txt.innerHTML = `La respuesta era: <strong>${q.a}</strong>. ${q.exp}`;
+            }
+            document.getElementById('totalScore').innerText = score;
+        }
+
+        function nextQuestion() {
+            qIndex++;
+            if(qIndex < 20) { renderQuestion(); } 
+            else { finishLevel(); }
+        }
+
+        function finishLevel() {
+            if (currentLevelObj.id === 6) {
+                alert("¡MISIÓN CUMPLIDA, SOBERANO/A DE LAS ECUACIONES! 🎓🔥\n\nFelicidades. Has demostrado un dominio excepcional del Álgebra en el CETAC 25. Toma una captura de pantalla de tu puntaje para reclamar tu insignia.");
+            } else {
+                alert(`¡Nivel ${currentLevelObj.id} superado! Misión cumplida.`);
+                if(unlockedLevels === currentLevelObj.id) unlockedLevels++;
+            }
+            showMap();
+        }
+
+        function showMap() {
+            document.getElementById('mapScreen').classList.remove('hidden');
+            document.getElementById('gameScreen').classList.add('hidden');
+            initMap();
+        }
+
+        initMap();
+    </script>
+</body>
+</html>
